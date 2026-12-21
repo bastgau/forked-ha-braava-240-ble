@@ -187,6 +187,7 @@ class BraavaDataUpdateCoordinator(DataUpdateCoordinator):
             update_interval=None,  # live loop pushes data; no HA-driven polling
         )
         self.address = address
+        self._entry_id = entry_id
 
         # Latest parsed data from the robot
         self.data: dict = {}
@@ -532,8 +533,11 @@ class BraavaDataUpdateCoordinator(DataUpdateCoordinator):
         )
         self.robot_sw_version = version
         registry = dr.async_get(self.hass)
-        if device := registry.async_get_device(identifiers={(DOMAIN, self.address)}):
-            registry.async_update_device(device.id, sw_version=version)
+        # async_get_device is deprecated and its replacement does not exist in
+        # older releases; listing the entry's devices works in all of them.
+        for device in dr.async_entries_for_config_entry(registry, self._entry_id):
+            if (DOMAIN, self.address) in device.identifiers:
+                registry.async_update_device(device.id, sw_version=version)
         return True
 
     async def _read_robot_name(self) -> bool:
