@@ -12,17 +12,23 @@ def device_info(
     serial_number: str | None = None,
 ) -> DeviceInfo:
     """Return a DeviceInfo for the Braava 240."""
-    info = DeviceInfo(
+    # Unset values are left out entirely: passing None would clear what the
+    # device registry already holds. Passed to the constructor, which works
+    # whether DeviceInfo is a dataclass or a TypedDict (before HA 2026.11).
+    optional = {
+        key: value
+        for key, value in (
+            ("sw_version", sw_version),
+            ("hw_version", hw_version),
+            ("serial_number", serial_number),
+        )
+        if value
+    }
+    return DeviceInfo(
         identifiers={(DOMAIN, address)},
         connections={(CONNECTION_BLUETOOTH, address)},
         name="Braava 240",
         manufacturer="iRobot",
         model="Braava 240",
+        **optional,
     )
-    if sw_version:
-        info["sw_version"] = sw_version
-    if hw_version:
-        info["hw_version"] = hw_version
-    if serial_number:
-        info["serial_number"] = serial_number
-    return info
